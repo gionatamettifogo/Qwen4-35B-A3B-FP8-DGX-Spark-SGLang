@@ -1,6 +1,6 @@
 # Qwen4-35B-A3B FP8 on one NVIDIA DGX Spark
 
-Serve the official **Qwen/Qwen4-35B-A3B-FP8** checkpoint with SGLang and RadixArk DFlash2 on one GB10. The OpenAI-compatible API advertises **Qwen4-35B-A3B** on port **8898**. The model, drafter and Linux ARM64 SGLang image are pinned. [FP8 checkpoint](https://huggingface.co/Qwen/Qwen4-35B-A3B-FP8) · [DFlash2 drafter](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2) · [SGLang Spark cookbook](https://docs.sglang.io/cookbook/autoregressive/Qwen/Qwen4-35B-A3B#hw=dgx-spark&variant=35b-a3b&quant=fp8&strategy=dflash2)
+Serve the official **Qwen/Qwen4-35B-A3B-FP8** checkpoint with SGLang and RadixArk DFlash2 on one GB10. The OpenAI-compatible API advertises **Qwen4-35B-A3B** on port **8898**. The model, drafter and Linux ARM64 SGLang image are pinned. This is the official **FP8** release: 8-bit floating-point weights, a light quantization format that stays close to BF16 quality — not a heavily quantized 4-bit-style variant. [FP8 checkpoint](https://huggingface.co/Qwen/Qwen4-35B-A3B-FP8) · [DFlash2 drafter](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2) · [SGLang Spark cookbook](https://docs.sglang.io/cookbook/autoregressive/Qwen/Qwen4-35B-A3B#hw=dgx-spark&variant=35b-a3b&quant=fp8&strategy=dflash2)
 
 ## Quick start
 
@@ -61,6 +61,10 @@ The NVMe-backed table and the cap of 48 Mamba cache slots leave room for vision,
 `GPU_MEMORY_UTILIZATION` sets SGLang’s static memory fraction. `MAX_MODEL_LEN` sets the combined input and output limit per request. `MAX_NUM_SEQS` sets the concurrent request limit, and `MAX_NUM_BATCHED_TOKENS` sets the prefill chunk size. Each request shares the cache with the other running requests.
 
 ## Measurements on a single DGX Spark
+
+![sparkDash showing the Qwen4-35B-A3B FP8 endpoint at 260.8 decode tok/s on the DGX Spark](images/sparkdash-decode-260.png)
+
+sparkDash during a decode run on 4 December 2026: **260.8 decode tok/s** (session average 152 tok/s), all eight request slots busy, full 1,048,576-token context.
 
 On 4 December 2026 the API returned the configured model ID and full native context. SGLang reported 1,052,672 allocated token slots and eight request slots. A retrieval probe returned the exact random reference from a **24,626-token** prompt. This is the longest retrieval request measured by the tests below.
 
