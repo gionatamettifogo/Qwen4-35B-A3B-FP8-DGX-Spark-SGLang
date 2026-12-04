@@ -1,0 +1,79 @@
+name: qwen4-35b-a3b-fp8-spark
+services:
+  qwen4:
+    image: lmsysorg/sglang@sha256:ee7b5f2e97a68a122f172f26bbb6bc76f7f3e505999f302059364fd4d44eefaf
+    platform: linux/arm64
+    gpus: all
+    shm_size: 4gb
+    mem_limit: ${CONTAINER_MEMORY_LIMIT:-112g}
+    memswap_limit: ${CONTAINER_MEMORY_LIMIT:-112g}
+    ports:
+      - "${BIND_HOST:-127.0.0.1}:${PORT:-8898}:30000"
+    volumes:
+      - ${HF_CACHE_DIRECTORY:-${HOME}/.cache/huggingface}:/root/.cache/huggingface
+      - qwen4-jit:/root/.cache
+    environment:
+      SGLANG_QWEN4_PLE_FILE_RSS_BUDGET_GB: "6"
+      HF_HOME: /root/.cache/huggingface
+      HF_HUB_OFFLINE: "1"
+    entrypoint: ["python3", "-m", "sglang.launch_server"]
+    command:
+      - --model-path
+      - /root/.cache/huggingface/hub/models--Qwen--Qwen4-35B-A3B-FP8/snapshots/7e689cc8aa1658cac9c3186dacd502852f312385
+      - --served-model-name
+      - Qwen4-35B-A3B
+      - --trust-remote-code
+      - --tp-size
+      - "1"
+      - --mem-fraction-static
+      - "${GPU_MEMORY_UTILIZATION:-0.86}"
+      - --context-length
+      - "${MAX_MODEL_LEN:-1048576}"
+      - --max-total-tokens
+      - "1052672"
+      - --max-running-requests
+      - "${MAX_NUM_SEQS:-8}"
+      - --chunked-prefill-size
+      - "${MAX_NUM_BATCHED_TOKENS:-2048}"
+      - --ple-offload-backend
+      - file
+      - --ple-offload-dir
+      - /root/.cache/sglang/qwen4-ple
+      - --max-mamba-cache-size
+      - "48"
+      - --disable-prefill-cuda-graph
+      - --qsa-indexer-dtype
+      - fp8_e4m3
+      - --linear-attn-prefill-backend
+      - flashinfer
+      - --linear-attn-decode-backend
+      - flashinfer
+      - --mamba-ssm-dtype
+      - bfloat16
+      - --speculative-algorithm
+      - DFLASH
+      - --speculative-draft-model-path
+      - /root/.cache/huggingface/hub/models--RadixArk--Qwen4-35B-A3B-Dflash2/snapshots/cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7
+      - --speculative-dflash-block-size
+      - "8"
+      - --speculative-draft-kv-cache-dtype
+      - bf16
+      - --speculative-use-block-verification
+      - --reasoning-parser
+      - qwen4
+      - --tool-call-parser
+      - qwen4
+      - --api-key
+      - ${LLM_API_KEY:?Set LLM_API_KEY in .env}
+      - --host
+      - 0.0.0.0
+      - --port
+      - "30000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "--max-time", "20", "http://127.0.0.1:30000/health"]
+      interval: 60s
+      timeout: 25s
+      start_period: 45m
+      retries: 3
+volumes:
+  qwen4-jit:
